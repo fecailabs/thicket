@@ -114,3 +114,103 @@ func severityColor(severity string) string {
 		return dim
 	}
 }
+
+type sarifLog struct {
+	Schema  string     `json:"$schema"`
+	Version string     `json:"version"`
+	Runs    []sarifRun `json:"runs"`
+}
+
+type sarifRun struct {
+	Tool    sarifTool     `json:"tool"`
+	Results []sarifResult `json:"results"`
+}
+
+type sarifTool struct {
+	Driver sarifDriver `json:"driver"`
+}
+
+type sarifDriver struct {
+	Name           string      `json:"name"`
+	InformationURI string      `json:"informationUri"`
+	Rules          []sarifRule `json:"rules"`
+}
+
+type sarifRule struct {
+	ID               string         `json:"id"`
+	ShortDescription sarifText      `json:"shortDescription"`
+	Properties       sarifRuleProps `json:"properties"`
+}
+
+type sarifRuleProps struct {
+	Severity string `json:"severity,omitempty"`
+	CVE      string `json:"cve,omitempty"`
+}
+
+type sarifResult struct {
+	RuleID  string    `json:"ruleId"`
+	Level   string    `json:"level"`
+	Message sarifText `json:"message"`
+}
+
+type sarifText struct {
+	Text string `json:"text"`
+}
+
+func WriteSARIF(writer io.Writer, findings []scan.Finding) error {
+	var rules []sarifRule
+	var results []sarifResult
+	seen := make(map[string]bool)
+	for _, finding := range findings {
+		coordinate := finding.Package.Ecosystem + " " + finding.Package.Name + "@" + finding.Package.Version
+		for _, vuln := range finding.Vulns {
+			description := vuln.Summary
+			if description == "" {
+				description = vuln.ID
+			}
+			if !seen[vuln.ID] {
+				seen[vuln.ID] = true
+				rules = append(rules, sarifRule{
+					ID:               vuln.ID,
+					ShortDescription: sarifText{Text: description},
+					Properties:       sarifRuleProps{Severity: strings.ToUpper(vuln.Severity), CVE: vuln.CVE},
+				})
+			}
+			text := fmt.Sprintf("%s: %s", coordinate, description)
+			if len(vuln.FixedIn) > 0 {
+				text += " (fixed in " + strings.Join(vuln.FixedIn, ", ") + ")"
+			}
+			results = append(results, sarifResult{
+				RuleID:  vuln.ID,
+				Level:   sarifLevel(vuln.Severity),
+				Message: sarifText{Text: text},
+			})
+		}
+	}
+	log := sarifLog{
+		Schema:  "https://json.schemastore.org/sarif-2.1.0.json",
+		Version: "2.1.0",
+		Runs: []sarifRun{{
+			Tool: sarifTool{Driver: sarifDriver{
+				Name:           "thicket",
+				InformationURI: "https://github.com/fecailabs/thicket",
+				Rules:          rules,
+			}},
+			Results: results,
+		}},
+	}
+	encoder := json.NewEncoder(writer)
+	encoder.SetIndent("", "  ")
+	return encoder.Encode(log)
+}
+
+func sarifLevel(severity string) string {
+	switch strings.ToUpper(severity) {
+	case "CRITICAL", "HIGH":
+		return "error"
+	case "MEDIUM", "MODERATE":
+		return "warning"
+	default:
+		return "note"
+	}
+}

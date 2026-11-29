@@ -155,6 +155,52 @@ func HasActionable(findings []Finding) bool {
 	return false
 }
 
+func ApplyIgnore(findings []Finding, ignore map[string]bool) []Finding {
+	if len(ignore) == 0 {
+		return findings
+	}
+	var out []Finding
+	for _, finding := range findings {
+		if ignore[finding.Package.Name] {
+			continue
+		}
+		var kept []Vulnerability
+		for _, vuln := range finding.Vulns {
+			if ignore[vuln.ID] || (vuln.CVE != "" && ignore[vuln.CVE]) {
+				continue
+			}
+			suppressed := false
+			for _, alias := range vuln.Aliases {
+				if ignore[alias] {
+					suppressed = true
+					break
+				}
+			}
+			if suppressed {
+				continue
+			}
+			kept = append(kept, vuln)
+		}
+		if len(kept) > 0 {
+			finding.Vulns = kept
+			out = append(out, finding)
+		}
+	}
+	return out
+}
+
+func FailsThreshold(findings []Finding, minSeverity string) bool {
+	threshold := severityRank(strings.ToUpper(minSeverity))
+	for _, finding := range findings {
+		for _, vuln := range finding.Vulns {
+			if vuln.KnownExploited || severityRank(vuln.Severity) >= threshold {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func cveAlias(aliases []string) string {
 	for _, alias := range aliases {
 		if strings.HasPrefix(alias, "CVE-") {

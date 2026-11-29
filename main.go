@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/fecailabs/thicket/internal/banner"
@@ -73,6 +74,7 @@ func main() {
 	if config.ExploitedOnly {
 		findings = scan.FilterExploited(findings)
 	}
+	findings = scan.ApplyIgnore(findings, loadIgnore(config.Ignore))
 
 	writer := os.Stdout
 	if config.Output != "" {
@@ -85,18 +87,52 @@ func main() {
 		writer = file
 	}
 
-	if config.JSON {
-		if writeErr := output.WriteJSON(writer, findings); writeErr != nil {
-			fmt.Fprintf(os.Stderr, "error: %v\n", writeErr)
-			os.Exit(1)
-		}
-	} else {
+	var writeErr error
+	switch {
+	case config.JSON:
+		writeErr = output.WriteJSON(writer, findings)
+	case config.SARIF:
+		writeErr = output.WriteSARIF(writer, findings)
+	default:
 		output.PrintNormal(writer, findings, color && config.Output == "")
 	}
+	if writeErr != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", writeErr)
+		os.Exit(1)
+	}
 
-	if config.ExitCode && scan.HasActionable(findings) {
+	if config.FailOn != "" {
+		if scan.FailsThreshold(findings, config.FailOn) {
+			os.Exit(2)
+		}
+	} else if config.ExitCode && scan.HasActionable(findings) {
 		os.Exit(2)
 	}
+}
+
+func loadIgnore(path string) map[string]bool {
+	set := make(map[string]bool)
+	file := path
+	if file == "" {
+		if _, err := os.Stat(".thicketignore"); err == nil {
+			file = ".thicketignore"
+		}
+	}
+	if file == "" {
+		return set
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return set
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		set[line] = true
+	}
+	return set
 }
 
 func collect(paths []string) []parse.Package {

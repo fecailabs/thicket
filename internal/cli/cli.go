@@ -12,7 +12,10 @@ type Config struct {
 	NoExploits    bool
 	ExploitedOnly bool
 	ExitCode      bool
+	FailOn        string
+	Ignore        string
 	JSON          bool
+	SARIF         bool
 	Output        string
 	NoColor       bool
 	Quiet         bool
@@ -27,7 +30,10 @@ func Parse(args []string) (*Config, error) {
 	set.BoolVar(&config.NoExploits, "no-exploits", false, "skip the Exploit-DB lookup")
 	set.BoolVar(&config.ExploitedOnly, "exploited", false, "only report vulnerabilities that are known-exploited or have a public exploit")
 	set.BoolVar(&config.ExitCode, "exit-code", false, "exit non-zero when a known-exploited or critical vulnerability is found")
+	set.StringVar(&config.FailOn, "fail-on", "", "exit non-zero when a vulnerability of this severity or higher is found (low, medium, high, critical)")
+	set.StringVar(&config.Ignore, "ignore", "", "file of vulnerability IDs, CVEs or package names to suppress")
 	set.BoolVar(&config.JSON, "json", false, "write results as JSON")
+	set.BoolVar(&config.SARIF, "sarif", false, "write results as SARIF 2.1.0")
 	set.StringVar(&config.Output, "o", "", "write output to a file")
 	set.BoolVar(&config.NoColor, "nc", false, "disable coloured output")
 	set.BoolVar(&config.Quiet, "q", false, "suppress the banner")
@@ -46,7 +52,7 @@ func Parse(args []string) (*Config, error) {
 }
 
 func partition(args []string) ([]string, []string) {
-	valueFlags := map[string]bool{"timeout": true, "o": true}
+	valueFlags := map[string]bool{"timeout": true, "o": true, "fail-on": true, "ignore": true}
 	var flagArgs []string
 	var paths []string
 	for index := 0; index < len(args); index++ {
