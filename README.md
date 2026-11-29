@@ -21,12 +21,14 @@ upgrade to. Written in Go, it ships as one static binary and runs keyless.
 
 | Lockfile | Ecosystem |
 |----------|-----------|
-| `package-lock.json` | npm |
+| `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` | npm |
 | `go.mod` | Go |
-| `requirements.txt`, `poetry.lock` | PyPI |
+| `requirements.txt`, `poetry.lock`, `Pipfile.lock` | PyPI |
 | `Cargo.lock` | crates.io |
 | `Gemfile.lock` | RubyGems |
 | `composer.lock` | Packagist |
+| `pom.xml`, `gradle.lockfile` | Maven |
+| `packages.lock.json` | NuGet |
 
 ## Installation
 
@@ -65,6 +67,12 @@ command when one is found (useful in CI):
 thicket . --exploited --exit-code -json -o vulns.json
 ```
 
+Fail CI on any high-or-above vulnerability, suppressing accepted ones, as SARIF:
+
+```bash
+thicket . --fail-on high --ignore .thicketignore --sarif -o thicket.sarif
+```
+
 ## Options
 
 | Option | Description |
@@ -74,8 +82,11 @@ thicket . --exploited --exit-code -json -o vulns.json
 | `--no-exploits` | Skip the Exploit-DB lookup |
 | `--no-enrich` | Skip KEV, EPSS and exploit enrichment |
 | `--exit-code` | Exit non-zero when a known-exploited or critical vulnerability is found |
+| `--fail-on <SEV>` | Exit non-zero when a vulnerability of this severity or higher is found (low, medium, high, critical) |
+| `--ignore <FILE>` | File of vulnerability IDs, CVEs or package names to suppress (defaults to `.thicketignore`) |
 | `--timeout <SECS>` | Per-request timeout (default: 30) |
 | `-json` | Write results as JSON |
+| `--sarif` | Write results as SARIF 2.1.0 |
 | `-o <FILE>` | Write output to a file |
 | `-nc` | Disable coloured output |
 | `-q` | Suppress the banner |
