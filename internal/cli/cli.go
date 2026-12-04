@@ -14,6 +14,8 @@ type Config struct {
 	ExitCode      bool
 	FailOn        string
 	Ignore        string
+	Sbom          string
+	SbomOut       bool
 	JSON          bool
 	SARIF         bool
 	Output        string
@@ -34,6 +36,8 @@ func Parse(args []string) (*Config, error) {
 	set.StringVar(&config.Ignore, "ignore", "", "file of vulnerability IDs, CVEs or package names to suppress")
 	set.BoolVar(&config.JSON, "json", false, "write results as JSON")
 	set.BoolVar(&config.SARIF, "sarif", false, "write results as SARIF 2.1.0")
+	set.StringVar(&config.Sbom, "sbom", "", "scan a CycloneDX SBOM file instead of lockfiles")
+	set.BoolVar(&config.SbomOut, "sbom-out", false, "write results as a CycloneDX SBOM")
 	set.StringVar(&config.Output, "o", "", "write output to a file")
 	set.BoolVar(&config.NoColor, "nc", false, "disable coloured output")
 	set.BoolVar(&config.Quiet, "q", false, "suppress the banner")
@@ -52,7 +56,7 @@ func Parse(args []string) (*Config, error) {
 }
 
 func partition(args []string) ([]string, []string) {
-	valueFlags := map[string]bool{"timeout": true, "o": true, "fail-on": true, "ignore": true}
+	valueFlags := map[string]bool{"timeout": true, "o": true, "fail-on": true, "ignore": true, "sbom": true}
 	var flagArgs []string
 	var paths []string
 	for index := 0; index < len(args); index++ {

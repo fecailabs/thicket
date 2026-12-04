@@ -85,6 +85,8 @@ thicket . --fail-on high --ignore .thicketignore --sarif -o thicket.sarif
 | `--fail-on <SEV>` | Exit non-zero when a vulnerability of this severity or higher is found (low, medium, high, critical) |
 | `--ignore <FILE>` | File of vulnerability IDs, CVEs or package names to suppress (defaults to `.thicketignore`) |
 | `--timeout <SECS>` | Per-request timeout (default: 30) |
+| `--sbom <FILE>` | Scan a CycloneDX SBOM's components instead of lockfiles |
+| `--sbom-out` | Write results as a CycloneDX SBOM (components + vulnerabilities) |
 | `-json` | Write results as JSON |
 | `--sarif` | Write results as SARIF 2.1.0 |
 | `-o <FILE>` | Write output to a file |

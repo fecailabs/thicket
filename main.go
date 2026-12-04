@@ -14,6 +14,7 @@ import (
 	"github.com/fecailabs/thicket/internal/osv"
 	"github.com/fecailabs/thicket/internal/output"
 	"github.com/fecailabs/thicket/internal/parse"
+	"github.com/fecailabs/thicket/internal/sbom"
 	"github.com/fecailabs/thicket/internal/scan"
 )
 
@@ -35,9 +36,24 @@ func main() {
 		fmt.Fprintln(os.Stderr, banner.Render(version, color))
 	}
 
-	packages := collect(config.Paths)
+	var packages []parse.Package
+	if config.Sbom != "" {
+		data, readErr := os.ReadFile(config.Sbom)
+		if readErr != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", readErr)
+			os.Exit(1)
+		}
+		parsed, parseErr := sbom.Parse(data)
+		if parseErr != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", parseErr)
+			os.Exit(1)
+		}
+		packages = parsed
+	} else {
+		packages = collect(config.Paths)
+	}
 	if len(packages) == 0 {
-		fmt.Fprintln(os.Stderr, "error: no supported lockfile found")
+		fmt.Fprintln(os.Stderr, "error: no packages to scan (no supported lockfile or SBOM component)")
 		os.Exit(2)
 	}
 	if !config.Quiet {
@@ -93,6 +109,8 @@ func main() {
 		writeErr = output.WriteJSON(writer, findings)
 	case config.SARIF:
 		writeErr = output.WriteSARIF(writer, findings)
+	case config.SbomOut:
+		writeErr = sbom.Write(writer, findings)
 	default:
 		output.PrintNormal(writer, findings, color && config.Output == "")
 	}
