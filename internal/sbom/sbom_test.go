@@ -21,7 +21,7 @@ func TestParsePurls(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]parse.Package{
-		"lodash":                                      {Ecosystem: "npm", Name: "lodash", Version: "4.17.11"},
+		"lodash": {Ecosystem: "npm", Name: "lodash", Version: "4.17.11"},
 		"com.fasterxml.jackson.core:jackson-databind": {Ecosystem: "Maven", Name: "com.fasterxml.jackson.core:jackson-databind", Version: "2.9.8"},
 		"github.com/foo/bar":                          {Ecosystem: "Go", Name: "github.com/foo/bar", Version: "1.2.3"},
 	}
